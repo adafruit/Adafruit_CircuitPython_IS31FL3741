@@ -1,11 +1,14 @@
 # SPDX-FileCopyrightText: 2021 Mark Komus
 # SPDX-License-Identifier: MIT
 # Currently example only compatible with Adafruit LED Glasses Driver nRF52840
+import sys
+
 import board
 import busio
 import displayio
 import framebufferio
 import is31fl3741
+import supervisor
 from adafruit_bitmap_font import bitmap_font
 from adafruit_display_text import label
 from adafruit_is31fl3741.is31fl3741_PixelBuf import IS31FL3741_PixelBuf
@@ -18,8 +21,11 @@ from adafruit_is31fl3741.led_glasses_map import (
     right_ring_map_no_inner,
 )
 
-# Release any existing displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 # Create our own I2C bus with a 1Mhz frequency for faster updates
 i2c = busio.I2C(board.SCL, board.SDA, frequency=1000000)
@@ -37,6 +43,9 @@ is31_fb = is31fl3741.IS31FL3741_FrameBuffer(
     mapping=glassesmatrix_ledmap_no_ring,
 )
 display = framebufferio.FramebufferDisplay(is31_fb, auto_refresh=True)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Turn the brightness down
 is31_fb.brightness = 0.1
